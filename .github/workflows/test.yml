@@ -92,6 +92,10 @@ jobs:
             eq "results uploaded" \
               "$(jq '.runs[0].results | length' "$SARIF")" \
               "$(jq '[.checks[] | select(.status != "PASS")] | length' "$REPORT")"
+            eq "results without primaryLocationLineHash" \
+              "$(jq '[.runs[0].results[] | select((.partialFingerprints.primaryLocationLineHash // "") | test("^[0-9a-f]{64}$") | not)] | length' "$SARIF")" 0
+            eq "results without socairFindingHash/v1" \
+              "$(jq '[.runs[0].results[] | select((.partialFingerprints["socairFindingHash/v1"] // "") | test("^[0-9a-f]{64}$") | not)] | length' "$SARIF")" 0
           else
             eq sarif "$SARIF" ""
           fi

@@ -16,9 +16,9 @@ The action runs `socair scan`, Socair's Tier 1 static checks, on the bytes in
 your workspace. The report answers one question: what was checked in this
 exact artifact, what was found, and what was not tested. Each row is PASS,
 FAIL, LEAD, or NOT_TESTED, and every report carries one of Socair's fixed
-[bounded statements](https://github.com/defilantech/socair/blob/v0.1.0-rc.3/docs/attestation-template.md#7-bounded-statement-fixed).
+[bounded statements](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/attestation-template.md#7-bounded-statement-fixed).
 What the checks cannot see is listed in Socair's
-[detection ceiling](https://github.com/defilantech/socair/blob/v0.1.0-rc.3/docs/detection-ceiling.json):
+[detection ceiling](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/detection-ceiling.json):
 **a report does not certify the absence of unknown backdoors**, and Tier 1
 runs no inference, so no model behavior is tested.
 
@@ -93,7 +93,7 @@ to code scanning. To scan there without uploading:
 | Input | Default | Meaning |
 |---|---|---|
 | `path` | (required) | The model artifact: a GGUF, safetensors, or pickle file, or a model directory (a Hugging Face repository or cache snapshot). Relative to the workspace, or absolute. With `upload-sarif`, it must be under `checkout-path`. |
-| `socair-version` | `0.1.0-rc.3` | The Socair release to run, without the leading `v`. The default is the release this version of the action pins by SHA-256. |
+| `socair-version` | `0.1.0-rc.9` | The Socair release to run, without the leading `v`. The default is the release this version of the action pins by SHA-256. |
 | `fail-on` | `withheld authorized_with_conditions escalated` | The promotion states that fail the job, separated by spaces or commas: `withheld`, `authorized_with_conditions`, `escalated`, or `none`. The default fails every state but `authorized`. |
 | `upload-sarif` | `true` | `true` uploads the results to code scanning; `false` skips the upload and writes no SARIF file. |
 | `category` | `socair:<path from the repository root>` | The code scanning category for this model's results. |
@@ -145,8 +145,8 @@ is an error.
 
 A bare artifact leaves the trust rows NOT_TESTED, so its promotion is
 withheld. Socair moves them with inputs it reads from environment variables
-([provenance-bundle.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.3/docs/provenance-bundle.md),
-[feed.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.3/docs/feed.md)).
+([provenance-bundle.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/provenance-bundle.md),
+[feed.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/feed.md)).
 Set them on the action's step with `env:`; they reach the engine unchanged,
 and a relative path is read from the workspace.
 
@@ -160,7 +160,7 @@ and a relative path is read from the workspace.
           path: models/example.gguf
 ```
 
-| Variable (Socair 0.1.0-rc.3) | Moves |
+| Variable (Socair 0.1.0-rc.9) | Moves |
 |---|---|
 | `SOCAIR_FEED`, `SOCAIR_FEED_KEYS` | A signed feed: denylist, reviewed templates and their texts, canonical tokenizer tables. A feed that does not verify, or has expired, stops the scan. |
 | `SOCAIR_DENYLIST` | Known-bad hash match |
@@ -168,7 +168,9 @@ and a relative path is read from the workspace.
 | `SOCAIR_REPO_MIRROR` | File inventory and payloads, for a single file |
 | `SOCAIR_PUBLISHER_KEYS`, `SOCAIR_PUBLISHER_ROOTS`, `SOCAIR_OMS_SIGNATURE` | Hash, provenance, lineage, from an OpenSSF Model Signing signature |
 | `SOCAIR_TOKENIZER_REFERENCE`, `SOCAIR_TEMPLATE_REFERENCE` | Tokenizer config and Chat template comparisons |
+| `SOCAIR_TENSOR_REFERENCE` | Adds the Tensor reference row against a `socair.tensors/v1` manifest |
 | `SOCAIR_LICENSE_POLICY` | Adds the License policy row |
+| `SOCAIR_INTAKE_POLICY` | Adds the Intake policy row (allowed formats, publishers, required signatures) |
 | `SOCAIR_SCAN_TMP` | Where scan snapshots go. The action sets it to `$RUNNER_TEMP` when unset. |
 
 The report names the reference data it used in `scope.reference_data`. A scan
@@ -190,7 +192,7 @@ attestations file `socair_<version>.intoto.jsonl`, and checks, in order:
 2. **`SHA256SUMS`.** The binary's SHA-256 must equal its line there. This
    catches a damaged download, not a tampered release: whoever can replace
    the binary can replace `SHA256SUMS`
-   ([Socair's verify-release.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.3/docs/verify-release.md#1-checksums)).
+   ([Socair's verify-release.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/verify-release.md#1-checksums)).
 3. **Build provenance.**
 
    ```
@@ -228,8 +230,9 @@ no report exists.
 
 ## SARIF and code scanning
 
-`socair render <path> --sarif` writes one result per check row. The action
-uploads that log with two changes:
+`socair render --report <report.json> --sarif` writes one result per check row
+from the saved report document (one scan, no second snapshot of the artifact).
+The action uploads that log with two changes:
 
 - **Locations.** Socair writes the artifact's file name; code scanning reads
   a relative URI from the repository root. Each location becomes the path
@@ -244,11 +247,8 @@ uploads that log with two changes:
   an `error`, a LEAD a `warning`, and a NOT_TESTED a `note`, which keeps an
   untested surface visible. The report JSON keeps every row.
 
-`socair render` takes an artifact, not a report, so the SARIF comes from a
-second scan of the same bytes. The action uploads nothing unless that log
-names the same artifact SHA-256 and promotion state as the report. The cost
-is a second snapshot of the artifact: time, and temporary disk equal to its
-size.
+The action verifies that the SARIF log names the same artifact SHA-256 and
+promotion state as `report.json` before uploading.
 
 The default category is `socair:<path from the repository root>`: one per
 model, and the same across revisions, so the analysis of a new revision closes
@@ -256,14 +256,11 @@ the alerts the last one raised. Two scans in one job need different paths or
 categories; `upload-sarif` refuses a second upload of one category in a job.
 
 **Fingerprints.** Code scanning matches results across runs by
-`partialFingerprints.primaryLocationLineHash`, and GitHub says results
-uploaded without one may show up as duplicate alerts. Socair 0.1.0-rc.3
-writes none, and the action raises a warning when it uploads results without
-one. Socair's main branch gives every result a fingerprint of its finding
-([sarif.md](https://github.com/defilantech/socair/blob/5b31d918a74ebb589db749847e34d17790f41f79/docs/sarif.md#fingerprints),
-defilantech/socair#231). The location rewrite does not touch them, so a
-release that carries them needs only a new `socair-version` default and pins
-here.
+`partialFingerprints.primaryLocationLineHash`. Socair `0.1.0-rc.9` writes both
+`socairFindingHash/v1` and `primaryLocationLineHash` on every result
+([sarif.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/sarif.md#fingerprints)).
+The location rewrite leaves those fingerprints intact, and the action raises a
+warning if an older `socair-version` emits results without them.
 
 ## What is not covered
 
@@ -296,7 +293,7 @@ Every action it uses is pinned by commit.
 
 Releasing a new Socair version here means updating the `socair-version`
 default in `action.yml` and its four lines in `socair-sha256.txt`, after
-verifying the release as [Socair's verify-release.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.3/docs/verify-release.md)
+verifying the release as [Socair's verify-release.md](https://github.com/defilantech/socair/blob/v0.1.0-rc.9/docs/verify-release.md)
 describes. `scripts/check-pins.sh` fails until the two agree with the release.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).

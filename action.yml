@@ -19,7 +19,7 @@ inputs:
       release this version of the action pins by SHA-256. Another version is
       checked against its release's SHA256SUMS and build provenance only.
     required: false
-    default: "0.1.0-rc.3"
+    default: "0.1.0-rc.9"
   fail-on:
     description: >-
       The promotion states that fail the job, separated by spaces or commas:

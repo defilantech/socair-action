@@ -96,12 +96,10 @@ echo "report: $report"
 echo "artifact sha256 $sha, promotion state '${state}'"
 
 if [[ "$upload" == true ]]; then
-	# socair render takes an artifact, not a report, so the SARIF comes from a
-	# second scan of the same bytes. It must describe the same artifact and
-	# reach the same promotion state as the report, or nothing is uploaded.
+	# Render SARIF from the saved report document (one scan, no second snapshot).
 	rendered="$out/socair.sarif.partial"
 	rc=0
-	run_socair /dev/null render "$abs" --sarif "$rendered" || rc=$?
+	run_socair /dev/null render --report "$report" --sarif "$rendered" || rc=$?
 	if ((rc != 0)); then
 		rm -f -- "$rendered"
 		fail "socair render exited with status $rc; its message is above"

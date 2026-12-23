@@ -45,7 +45,7 @@ lookup() {
 version="${VERSION_INPUT:-}"
 version="${version#v}"
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ ]]; then
-	fail "socair-version must be a release version such as 0.1.0-rc.3, not '${VERSION_INPUT:-}'"
+	fail "socair-version must be a release version such as 0.1.0-rc.9, not '${VERSION_INPUT:-}'"
 fi
 
 case "${RUNNER_OS:-}" in
