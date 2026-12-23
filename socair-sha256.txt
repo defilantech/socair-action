@@ -1,0 +1,15 @@
+# The SHA-256 of each Socair release binary this action pins, one line per
+# binary in the format of the release's SHA256SUMS: <sha256>  <asset name>.
+#
+# scripts/install.sh refuses a binary of a version listed here unless it has
+# exactly this hash, before it checks SHA256SUMS and the build provenance.
+# A version with no lines here is checked against SHA256SUMS and its build
+# provenance only. scripts/check-pins.sh holds this file to the release.
+#
+# 0.1.0-rc.9: checked against the release's SHA256SUMS, the digests GitHub
+# records for the release assets, and the subjects of the build-provenance
+# attestation signed by release.yml at refs/tags/v0.1.0-rc.9.
+7702a6b40a92a4452f3a277100051ce912ab98f6e3f305058c5658bfea20f1cc  socair_0.1.0-rc.9_darwin_amd64
+6f9b3bb71ee12d35dcba9c44d2f65829fb24d95d7c6af0942260953c95ede570  socair_0.1.0-rc.9_darwin_arm64
+7a9102ae2b9f8116a5b1bf4f491c9b5ba01ccf2c7beda89917d40cef59b8f756  socair_0.1.0-rc.9_linux_amd64
+907640f7e111a0dc8626bd27179ce996c51b4a3c0f1bfb5a6538dc4124050a54  socair_0.1.0-rc.9_linux_arm64
